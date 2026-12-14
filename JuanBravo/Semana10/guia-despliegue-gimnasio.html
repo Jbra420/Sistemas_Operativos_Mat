@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía del despliegue · FuerzaGym en Ubuntu Server</title>
+<style>
+  :root {
+    --fondo:#0f1420; --panel:#171e2e; --panel2:#1f2840; --borde:#2b3550;
+    --tinta:#e7ebf3; --suave:#9aa5bd; --acento:#ff7a45; --verde:#3ecf8e; --rojo:#ff5d5d; --azul:#5aa9ff; --amarillo:#ffd166;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font-family:system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--fondo); color:var(--tinta); line-height:1.55; }
+  a { color:var(--azul); }
+  header.portada { padding:3rem 1.2rem 2rem; text-align:center; background:radial-gradient(circle at 50% 0, #2a2040 0, var(--fondo) 70%); }
+  header.portada h1 { margin:.2rem 0; font-size:clamp(1.8rem, 4vw, 2.6rem); }
+  header.portada p { color:var(--suave); max-width:640px; margin:.5rem auto; }
+  .chip { display:inline-block; padding:.2rem .7rem; border-radius:999px; background:var(--panel2); color:var(--acento); font-size:.85rem; border:1px solid var(--borde); }
+  nav.indice { position:sticky; top:0; z-index:5; display:flex; gap:.4rem; overflow-x:auto; padding:.6rem 1rem; background:rgba(15,20,32,.92); backdrop-filter:blur(6px); border-bottom:1px solid var(--borde); }
+  nav.indice a { white-space:nowrap; color:var(--tinta); text-decoration:none; padding:.3rem .8rem; border-radius:8px; background:var(--panel); font-size:.9rem; }
+  nav.indice a:hover { background:var(--panel2); }
+  main { max-width:980px; margin:0 auto; padding:1rem 1.2rem 4rem; }
+  section { margin:2.5rem 0; }
+  h2 { font-size:1.5rem; border-left:4px solid var(--acento); padding-left:.7rem; }
+  h3 { margin:.2rem 0 .5rem; }
+  .panel { background:var(--panel); border:1px solid var(--borde); border-radius:14px; padding:1.2rem; }
+  code, pre { font-family:var(--mono); }
+  code { background:var(--panel2); padding:.1rem .35rem; border-radius:5px; font-size:.9em; }
+  pre { background:#0a0e17; border:1px solid var(--borde); border-radius:10px; padding:.9rem 1rem; overflow-x:auto; font-size:.88rem; margin:.6rem 0; position:relative; }
+  pre .copiar { position:absolute; top:.4rem; right:.4rem; font-size:.75rem; padding:.2rem .5rem; }
+  .com { color:#6d7a96; }
+  button { font:inherit; cursor:pointer; border:0; border-radius:8px; padding:.5rem 1rem; background:var(--acento); color:#1a1206; font-weight:600; }
+  button.sec { background:var(--panel2); color:var(--tinta); border:1px solid var(--borde); font-weight:500; }
+  button:disabled { opacity:.5; cursor:default; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1rem; }
+  table { width:100%; border-collapse:collapse; font-size:.95rem; }
+  th, td { text-align:left; padding:.55rem .6rem; border-bottom:1px solid var(--borde); vertical-align:top; }
+  th { color:var(--suave); font-weight:600; font-size:.85rem; text-transform:uppercase; letter-spacing:.03em; }
+  .clave { border-left:4px solid var(--amarillo); background:#2a2614; padding:.7rem 1rem; border-radius:0 10px 10px 0; margin:.8rem 0; }
+  .alerta { border-left:4px solid var(--rojo); background:#2d1719; padding:.7rem 1rem; border-radius:0 10px 10px 0; margin:.8rem 0; }
+
+  /* Diagrama de flujo de una petición */
+  .flujo { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.4rem; margin:1rem 0; }
+  .nodo { background:var(--panel2); border:2px solid var(--borde); border-radius:12px; padding:.7rem .9rem; text-align:center; min-width:120px; transition:.25s; }
+  .nodo small { display:block; color:var(--suave); font-family:var(--mono); font-size:.75rem; }
+  .nodo.activo { border-color:var(--acento); box-shadow:0 0 0 4px rgba(255,122,69,.2); transform:translateY(-3px); }
+  .flecha { color:var(--suave); font-size:1.3rem; }
+  #flujoTexto { min-height:3em; text-align:center; color:var(--suave); }
+
+  /* Etapas */
+  details.etapa { background:var(--panel); border:1px solid var(--borde); border-radius:12px; margin:.6rem 0; }
+  details.etapa summary { cursor:pointer; padding:.9rem 1rem; font-weight:600; list-style:none; display:flex; gap:.7rem; align-items:center; }
+  details.etapa summary::-webkit-details-marker { display:none; }
+  details.etapa summary .num { background:var(--acento); color:#1a1206; width:1.8rem; height:1.8rem; border-radius:50%; display:grid; place-items:center; font-size:.9rem; flex-shrink:0; }
+  details.etapa[open] summary { border-bottom:1px solid var(--borde); }
+  details.etapa .cuerpo { padding:.4rem 1rem 1rem; }
+  label.hecho { margin-left:auto; font-weight:400; font-size:.85rem; color:var(--suave); display:flex; gap:.3rem; align-items:center; }
+  .progreso { height:10px; background:var(--panel2); border-radius:999px; overflow:hidden; margin:.5rem 0 1rem; }
+  .progreso div { height:100%; width:0; background:linear-gradient(90deg, var(--acento), var(--amarillo)); transition:.3s; }
+
+  /* Juegos */
+  .juego { background:var(--panel); border:1px solid var(--borde); border-radius:14px; padding:1.2rem; margin:1.2rem 0; }
+  .juego h3 { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; }
+  .marcador { font-size:.9rem; color:var(--suave); font-weight:400; }
+  .orden-lista { list-style:none; padding:0; margin:.6rem 0; }
+  .orden-lista li { background:var(--panel2); border:1px solid var(--borde); border-radius:10px; padding:.55rem .7rem; margin:.35rem 0; display:flex; align-items:center; gap:.5rem; }
+  .orden-lista li.bien { border-color:var(--verde); } .orden-lista li.mal { border-color:var(--rojo); }
+  .orden-lista li span { flex:1; }
+  .orden-lista li button { padding:.2rem .55rem; }
+  .opciones { display:grid; gap:.5rem; margin:.8rem 0; }
+  .opciones button { text-align:left; background:var(--panel2); color:var(--tinta); border:1px solid var(--borde); font-weight:500; }
+  .opciones button.bien { border-color:var(--verde); background:#12301f; }
+  .opciones button.mal { border-color:var(--rojo); background:#3a1618; }
+  .pantalla-error { font-family:var(--mono); background:#0a0e17; border:1px solid var(--borde); border-radius:10px; padding:.8rem 1rem; white-space:pre-wrap; }
+  .feedback { min-height:1.6em; margin:.4rem 0; }
+  .feedback.ok { color:var(--verde); } .feedback.no { color:var(--rojo); }
+  .bits { display:grid; grid-template-columns:auto repeat(3, 1fr); gap:.4rem; align-items:center; max-width:420px; margin:.8rem 0; }
+  .bits .bit { background:var(--panel2); border:1px solid var(--borde); color:var(--suave); font-family:var(--mono); padding:.6rem 0; }
+  .bits .bit.on { background:var(--verde); color:#06210f; border-color:var(--verde); }
+  .bits .cab { text-align:center; color:var(--suave); font-size:.8rem; }
+  .octal { font-family:var(--mono); font-size:2rem; letter-spacing:.2rem; }
+  .terminal { background:#05080e; border:1px solid var(--borde); border-radius:10px; padding:.8rem; font-family:var(--mono); font-size:.9rem; }
+  .terminal .salida { white-space:pre-wrap; color:#b6c2da; max-height:260px; overflow-y:auto; }
+  .terminal .linea { display:flex; gap:.5rem; align-items:center; margin-top:.4rem; }
+  .terminal .prompt { color:var(--verde); white-space:nowrap; }
+  .terminal input { flex:1; background:transparent; border:0; color:var(--tinta); font:inherit; outline:none; min-width:0; }
+  .reto { color:var(--amarillo); }
+  footer { text-align:center; color:var(--suave); padding:2rem 1rem; border-top:1px solid var(--borde); }
+  @media (max-width:600px) { .flecha { transform:rotate(90deg); width:100%; text-align:center; } .nodo { width:100%; } }
+</style>
+</head>
+<body>
+
+<header class="portada">
+  <span class="chip">Sistemas Operativos · Tarea 1</span>
+  <h1>Cómo desplegué FuerzaGym en Ubuntu Server</h1>
+  <p>Una guía para entender qué pasa en cada paso cuando un sistema Flask pasa de mi computador a un servidor Linux de verdad, con juegos para comprobar que se entendió.</p>
+</header>
+
+<nav class="indice">
+  <a href="#idea">La idea</a>
+  <a href="#piezas">Piezas</a>
+  <a href="#etapas">Etapas</a>
+  <a href="#archivos">Archivos clave</a>
+  <a href="#retos">Rompe y arregla</a>
+  <a href="#juegos">Juegos</a>
+  <a href="#resumen">Chuleta</a>
+</nav>
+
+<main>
+
+<!-- ================= LA IDEA ================= -->
+<section id="idea">
+  <h2>La idea en una frase</h2>
+  <div class="panel">
+    <p><strong>FuerzaGym</strong> es un sistema de socios de gimnasio hecho con <strong>Flask</strong> y <strong>SQLite</strong>. Tiene dos tablas relacionadas, <code>planes</code> y <code>socios</code> (cada socio pertenece a un plan), un CRUD completo de socios, inicio de sesión para el administrador y la ruta <code>/api/health</code>.</p>
+    <p>Desplegarlo significa que deje de depender de mi terminal: que arranque solo con la máquina, que se levante solo si se cae, que guarde sus datos en una carpeta protegida, que tenga copias de seguridad y que solo se pueda entrar por los puertos que yo decida.</p>
+    <div class="clave"><strong>Lo clave:</strong> en desarrollo, <code>python app.py</code> basta. En un servidor eso no sirve, porque se cae al cerrar la terminal, corre como mi usuario y no tiene a nadie que lo vigile.</div>
+  </div>
+</section>
+
+<!-- ================= PIEZAS ================= -->
+<section id="piezas">
+  <h2>El camino de una petición</h2>
+  <p>Cuando alguien abre <code>http://IP-DE-LA-VM</code>, la petición pasa por estas piezas. Pulsa <em>Enviar petición</em> para verlo paso a paso.</p>
+  <div class="panel">
+    <div class="flujo" id="flujo">
+      <div class="nodo" data-i="0">🌐 Navegador<small>tu PC</small></div><span class="flecha">➜</span>
+      <div class="nodo" data-i="1">🧱 UFW<small>puertos 22 y 80</small></div><span class="flecha">➜</span>
+      <div class="nodo" data-i="2">🚪 nginx<small>:80</small></div><span class="flecha">➜</span>
+      <div class="nodo" data-i="3">🦄 Gunicorn<small>127.0.0.1:8000</small></div><span class="flecha">➜</span>
+      <div class="nodo" data-i="4">🐍 Flask<small>app.py</small></div><span class="flecha">➜</span>
+      <div class="nodo" data-i="5">🗄️ SQLite<small>/var/lib/gimnasio</small></div>
+    </div>
+    <p id="flujoTexto">La petición todavía no sale del navegador.</p>
+    <div style="text-align:center"><button id="btnFlujo">Enviar petición</button></div>
+  </div>
+
+  <div class="grid2" style="margin-top:1rem">
+    <div class="panel"><h3>systemd</h3><p>El "vigilante". Arranca Gunicorn al encender la VM y lo vuelve a levantar si muere (<code>Restart=always</code>).</p></div>
+    <div class="panel"><h3>Usuario <code>gimnasio</code></h3><p>Cuenta de sistema sin shell (<code>nologin</code>). La app corre con él y solo puede escribir en su carpeta de datos.</p></div>
+    <div class="panel"><h3>cron</h3><p>Ejecuta el script de respaldo todos los días a las 02:30 y guarda copias en <code>/var/backups/gimnasio</code>.</p></div>
+  </div>
+</section>
+
+<!-- ================= ETAPAS ================= -->
+<section id="etapas">
+  <h2>Las 10 etapas del despliegue</h2>
+  <p>Marca cada etapa cuando la termines en tu VM. El progreso se guarda en este navegador.</p>
+  <div class="progreso"><div id="barra"></div></div>
+  <div id="listaEtapas"></div>
+</section>
+
+<!-- ================= ARCHIVOS ================= -->
+<section id="archivos">
+  <h2>Dónde queda cada cosa</h2>
+  <div class="panel">
+    <table>
+      <thead><tr><th>Ruta</th><th>Qué guarda</th><th>Dueño y permisos</th></tr></thead>
+      <tbody>
+        <tr><td><code>/opt/gimnasio</code></td><td>El código y el entorno virtual <code>venv</code></td><td><code>root:gimnasio</code>, el grupo solo lee</td></tr>
+        <tr><td><code>/var/lib/gimnasio</code></td><td>La base <code>data.db</code> y la clave de sesión</td><td><code>gimnasio:gimnasio</code>, <code>700</code></td></tr>
+        <tr><td><code>/var/backups/gimnasio</code></td><td>Copias diarias <code>data-FECHA.db</code></td><td><code>gimnasio:gimnasio</code></td></tr>
+        <tr><td><code>/etc/gimnasio.env</code></td><td><code>DATA_DIR</code>, <code>ADMIN_USER</code>, <code>ADMIN_PASSWORD</code></td><td><code>root:gimnasio</code>, <code>640</code></td></tr>
+        <tr><td><code>/etc/systemd/system/gimnasio.service</code></td><td>Cómo arrancar y vigilar la app</td><td><code>root</code></td></tr>
+        <tr><td><code>/etc/nginx/sites-available/gimnasio</code></td><td>El proxy del puerto 80 al 8000</td><td><code>root</code>, enlazado en <code>sites-enabled</code></td></tr>
+        <tr><td><code>/usr/local/bin/gimnasio-backup</code></td><td>Script de respaldo con <code>sqlite3 .backup</code></td><td>ejecutable</td></tr>
+        <tr><td><code>/etc/cron.d/gimnasio-backup</code></td><td>La tarea programada de las 02:30</td><td><code>root</code></td></tr>
+      </tbody>
+    </table>
+    <div class="clave"><strong>¿Por qué la contraseña va en <code>/etc/gimnasio.env</code>?</strong> Porque si estuviera en <code>app.py</code> quedaría en el zip, en GitHub y a la vista de cualquiera. El archivo <code>.env</code> tiene modo <code>640</code>: root lo edita, el grupo <code>gimnasio</code> lo lee y el resto no ve nada.</div>
+  </div>
+</section>
+
+<!-- ================= RETOS ================= -->
+<section id="retos">
+  <h2>Rompe y arregla</h2>
+  <div class="panel">
+    <table>
+      <thead><tr><th>Qué rompo</th><th>Qué se ve</th><th>Dónde lo diagnostico</th><th>Cómo lo arreglo</th></tr></thead>
+      <tbody>
+        <tr><td><code>systemctl stop gimnasio</code></td><td>nginx responde <strong>502 Bad Gateway</strong></td><td><code>systemctl status gimnasio</code> dice <em>inactive</em></td><td><code>sudo systemctl start gimnasio</code></td></tr>
+        <tr><td>Quitar permisos a <code>/var/lib/gimnasio</code></td><td>La app no puede abrir la base: error o <strong>502</strong></td><td><code>journalctl -u gimnasio</code>: <em>unable to open database file</em> / <em>Permission denied</em></td><td><code>chown gimnasio:gimnasio</code> y <code>chmod 700</code> otra vez</td></tr>
+        <tr><td>Borrar un <code>;</code> en nginx</td><td>Si recargo, nginx no aplica el cambio</td><td><code>sudo nginx -t</code> señala el archivo y la línea</td><td>Corregir la línea y volver a probar <code>nginx -t</code></td></tr>
+        <tr><td>Borrar <code>ufw allow 80/tcp</code></td><td>Desde mi PC la página se queda cargando (timeout)</td><td><code>sudo ufw status verbose</code></td><td><code>sudo ufw allow 80/tcp</code></td></tr>
+      </tbody>
+    </table>
+    <div class="alerta"><strong>Nunca</strong> actives <code>ufw enable</code> sin antes permitir el 22: te quedas fuera de tu propia VM por SSH.</div>
+  </div>
+</section>
+
+<!-- ================= JUEGOS ================= -->
+<section id="juegos">
+  <h2>Juegos para repasar</h2>
+
+  <!-- Juego 1: Ordenar etapas -->
+  <div class="juego" id="j1">
+    <h3>1 · Ordena el despliegue <span class="marcador" id="j1marcador"></span></h3>
+    <p>Las etapas están mezcladas. Usa las flechas para dejarlas en el orden correcto y pulsa <em>Comprobar</em>.</p>
+    <ul class="orden-lista" id="j1lista"></ul>
+    <button id="j1comprobar">Comprobar</button> <button class="sec" id="j1mezclar">Mezclar otra vez</button>
+    <p class="feedback" id="j1fb"></p>
+  </div>
+
+  <!-- Juego 2: Diagnóstico -->
+  <div class="juego" id="j2">
+    <h3>2 · ¿Qué se rompió? <span class="marcador" id="j2marcador"></span></h3>
+    <p>Mira el síntoma y elige la causa más probable.</p>
+    <div class="pantalla-error" id="j2sintoma"></div>
+    <div class="opciones" id="j2opciones"></div>
+    <p class="feedback" id="j2fb"></p>
+    <button id="j2siguiente" disabled>Siguiente</button>
+  </div>
+
+  <!-- Juego 3: chmod -->
+  <div class="juego" id="j3">
+    <h3>3 · Arma el permiso <span class="marcador" id="j3marcador"></span></h3>
+    <p id="j3pregunta"></p>
+    <div class="bits" id="j3bits">
+      <span></span><span class="cab">r (4)</span><span class="cab">w (2)</span><span class="cab">x (1)</span>
+    </div>
+    <p>Tu permiso: <span class="octal" id="j3octal">000</span> <code id="j3texto">---------</code></p>
+    <button id="j3comprobar">Comprobar</button>
+    <p class="feedback" id="j3fb"></p>
+  </div>
+
+  <!-- Juego 4: Terminal -->
+  <div class="juego" id="j4">
+    <h3>4 · Terminal de rescate <span class="marcador" id="j4marcador"></span></h3>
+    <p>Escribe el comando que resuelve cada situación y pulsa Enter. Escribe <code>pista</code> si te atascas.</p>
+    <div class="terminal">
+      <div class="salida" id="j4salida"></div>
+      <div class="linea"><span class="prompt">juan@server:~$</span><input id="j4input" autocomplete="off" spellcheck="false" aria-label="comando"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CHULETA ================= -->
+<section id="resumen">
+  <h2>Chuleta final</h2>
+  <div class="grid2">
+    <div class="panel">
+      <h3>¿Está vivo?</h3>
+<pre>systemctl is-active gimnasio nginx
+curl http://127.0.0.1:8000/api/health
+journalctl -u gimnasio -n 20 --no-pager</pre>
+    </div>
+    <div class="panel">
+      <h3>¿Qué escucha y quién entra?</h3>
+<pre>ss -tlnp
+sudo ufw status verbose
+sudo tail -f /var/log/nginx/access.log</pre>
+    </div>
+    <div class="panel">
+      <h3>Datos y respaldo</h3>
+<pre>ls -ld /var/lib/gimnasio
+sudo -u gimnasio /usr/local/bin/gimnasio-backup
+ls -lh /var/backups/gimnasio</pre>
+    </div>
+    <div class="panel">
+      <h3>Después de tocar config</h3>
+<pre>sudo systemctl daemon-reload
+sudo systemctl restart gimnasio
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>Juan Bravo · Sistemas Operativos · Diciembre 2026</footer>
+
+<script>
+/* ---------- Diagrama de la petición ---------- */
+(() => {
+  const textos = [
+    "1. El navegador pide http://IP-DE-LA-VM/ al puerto 80.",
+    "2. UFW revisa la regla: el 80/tcp está permitido, así que deja pasar.",
+    "3. nginx recibe en :80 y, como proxy inverso, reenvía a 127.0.0.1:8000.",
+    "4. Gunicorn (uno de sus 2 workers) toma la petición. Solo escucha dentro de la VM.",
+    "5. Flask ejecuta la ruta de app.py, por ejemplo la lista de socios.",
+    "6. SQLite lee data.db en /var/lib/gimnasio y la respuesta vuelve por el mismo camino. ✅"
+  ];
+  const nodos = [...document.querySelectorAll('#flujo .nodo')];
+  const txt = document.getElementById('flujoTexto');
+  const btn = document.getElementById('btnFlujo');
+  btn.onclick = () => {
+    btn.disabled = true; let i = 0;
+    const paso = () => {
+      nodos.forEach(n => n.classList.remove('activo'));
+      if (i < nodos.length) { nodos[i].classList.add('activo'); txt.textContent = textos[i]; i++; setTimeout(paso, 1300); }
+      else { btn.disabled = false; btn.textContent = 'Enviar otra vez'; }
+    };
+    paso();
+  };
+})();
+
+/* ---------- Etapas ---------- */
+const ETAPAS = [
+  { t: "Instalar los programas",
+    d: "<code>apt</code> trae Python, el creador de entornos virtuales, nginx, SQLite, el firewall y herramientas. Al terminar, la IP de la VM ya muestra <em>Welcome to nginx!</em>.",
+    c: "sudo apt update\nsudo apt install -y python3 python3-venv nginx sqlite3 ufw curl unzip" },
+  { t: "Usuario del servicio, carpetas y permisos",
+    d: "Se crea un usuario de sistema solo para la app. <code>nologin</code> impide que alguien inicie sesión con él; <code>700</code> deja la carpeta de datos solo para su dueño.",
+    c: "sudo useradd --system --home-dir /opt/gimnasio --shell /usr/sbin/nologin gimnasio\nsudo mkdir -p /opt/gimnasio /var/lib/gimnasio /var/backups/gimnasio\nsudo chown -R gimnasio:gimnasio /var/lib/gimnasio /var/backups/gimnasio\nsudo chmod 700 /var/lib/gimnasio" },
+  { t: "Llevar el proyecto a la VM",
+    d: "Desde PowerShell del PC se copia el zip con <code>scp</code> (va por SSH, puerto 22) y en la VM se descomprime dentro de <code>/opt/gimnasio</code>.",
+    c: "# En el PC\nscp gimnasio.zip juan@IP-DE-LA-VM:~/\n# En la VM\nunzip gimnasio.zip\nsudo cp -r gimnasio/* /opt/gimnasio/" },
+  { t: "Entorno virtual y primera prueba",
+    d: "El <code>venv</code> aísla Flask y Gunicorn del Python del sistema. Luego se prueba la app como el usuario <code>gimnasio</code> en el puerto 5000.",
+    c: "cd /opt/gimnasio\nsudo python3 -m venv venv\nsudo ./venv/bin/pip install -r requirements.txt\nsudo chown -R root:gimnasio /opt/gimnasio\nsudo chmod -R u=rwX,g=rX,o= /opt/gimnasio\nsudo -u gimnasio env DATA_DIR=/var/lib/gimnasio ADMIN_PASSWORD=prueba /opt/gimnasio/venv/bin/python app.py" },
+  { t: "Convertir la app en servicio (systemd)",
+    d: "Las variables van en <code>/etc/gimnasio.env</code> (modo 640) y el servicio en <code>gimnasio.service</code>. Gunicorn escucha en <code>127.0.0.1:8000</code>, así que desde fuera no se ve directamente.",
+    c: "sudo systemctl daemon-reload\nsudo systemctl enable --now gimnasio\nsystemctl status gimnasio\ncurl http://127.0.0.1:8000/api/health" },
+  { t: "nginx como puerta de entrada",
+    d: "nginx escucha en el 80 y reenvía a Gunicorn. El sitio se activa con un enlace simbólico en <code>sites-enabled</code> y se quita el sitio por defecto.",
+    c: "sudo ln -s /etc/nginx/sites-available/gimnasio /etc/nginx/sites-enabled/gimnasio\nsudo rm /etc/nginx/sites-enabled/default\nsudo nginx -t\nsudo systemctl reload nginx" },
+  { t: "Firewall con UFW",
+    d: "Solo quedan abiertos el 22 (SSH) y el 80 (web). El orden importa: primero el 22.",
+    c: "sudo ufw allow 22/tcp\nsudo ufw allow 80/tcp\nsudo ufw enable\nsudo ufw status verbose" },
+  { t: "Registros y monitoreo",
+    d: "Cada visita aparece en el log de nginx, y lo que imprime la app aparece en el diario de systemd.",
+    c: "sudo tail -f /var/log/nginx/access.log\njournalctl -u gimnasio -f\ntop" },
+  { t: "Copias de seguridad con cron",
+    d: "<code>sqlite3 .backup</code> copia la base aunque la app esté usándola. cron lo ejecuta a las 02:30 y se borran copias de más de 7 días.",
+    c: "sudo chmod +x /usr/local/bin/gimnasio-backup\nsudo -u gimnasio /usr/local/bin/gimnasio-backup\nls -lh /var/backups/gimnasio\necho '30 2 * * * gimnasio /usr/local/bin/gimnasio-backup 2>&1 | logger -t gimnasio-backup' | sudo tee /etc/cron.d/gimnasio-backup" },
+  { t: "La prueba final: reiniciar",
+    d: "Si después del <code>reboot</code> la página abre sola y los socios siguen ahí, el despliegue está bien hecho.",
+    c: "sudo reboot\n# al volver:\nsystemctl is-active gimnasio nginx" }
+];
+(() => {
+  const cont = document.getElementById('listaEtapas');
+  const guardado = JSON.parse(localStorage.getItem('etapasGym') || '[]');
+  const barra = document.getElementById('barra');
+  const actualizar = () => {
+    const marcadas = [...cont.querySelectorAll('input')].map(i => i.checked);
+    localStorage.setItem('etapasGym', JSON.stringify(marcadas));
+    barra.style.width = (marcadas.filter(Boolean).length / ETAPAS.length * 100) + '%';
+  };
+  ETAPAS.forEach((e, i) => {
+    const d = document.createElement('details'); d.className = 'etapa';
+    d.innerHTML = `<summary><span class="num">${i + 1}</span>${e.t}<label class="hecho"><input type="checkbox" ${guardado[i] ? 'checked' : ''}> hecho</label></summary>
+      <div class="cuerpo"><p>${e.d}</p><pre><button class="sec copiar">copiar</button>${e.c.replace(/</g,'&lt;').replace(/^(#.*)$/gm,'<span class="com">$1</span>')}</pre></div>`;
+    d.querySelector('label').addEventListener('click', ev => ev.stopPropagation());
+    d.querySelector('input').addEventListener('change', actualizar);
+    d.querySelector('.copiar').onclick = ev => {
+      navigator.clipboard?.writeText(e.c); ev.target.textContent = 'copiado'; setTimeout(() => ev.target.textContent = 'copiar', 1200);
+    };
+    cont.appendChild(d);
+  });
+  actualizar();
+})();
+
+/* ---------- Juego 1: ordenar ---------- */
+(() => {
+  const correcto = ETAPAS.map(e => e.t);
+  const lista = document.getElementById('j1lista');
+  const fb = document.getElementById('j1fb');
+  let orden = [], intentos = 0;
+  const mezclar = () => {
+    orden = [...correcto];
+    do { orden.sort(() => Math.random() - .5); } while (orden.join() === correcto.join());
+    fb.textContent = ''; fb.className = 'feedback'; pintar();
+  };
+  const pintar = (marcar) => {
+    lista.innerHTML = '';
+    orden.forEach((t, i) => {
+      const li = document.createElement('li');
+      if (marcar) li.className = t === correcto[i] ? 'bien' : 'mal';
+      li.innerHTML = `<span>${t}</span>`;
+      const sube = document.createElement('button'); sube.className = 'sec'; sube.textContent = '▲'; sube.disabled = i === 0;
+      const baja = document.createElement('button'); baja.className = 'sec'; baja.textContent = '▼'; baja.disabled = i === orden.length - 1;
+      sube.onclick = () => { [orden[i - 1], orden[i]] = [orden[i], orden[i - 1]]; pintar(); };
+      baja.onclick = () => { [orden[i + 1], orden[i]] = [orden[i], orden[i + 1]]; pintar(); };
+      li.append(sube, baja); lista.appendChild(li);
+    });
+  };
+  document.getElementById('j1comprobar').onclick = () => {
+    intentos++;
+    const bien = orden.filter((t, i) => t === correcto[i]).length;
+    pintar(true);
+    document.getElementById('j1marcador').textContent = `intentos: ${intentos}`;
+    if (bien === correcto.length) { fb.textContent = `¡Perfecto! Orden correcto en ${intentos} intento(s).`; fb.className = 'feedback ok'; }
+    else { fb.textContent = `${bien} de ${correcto.length} en su sitio. Pista: sin usuario y carpetas no hay dónde copiar el código, y el firewall va después de nginx.`; fb.className = 'feedback no'; }
+  };
+  document.getElementById('j1mezclar').onclick = () => { intentos = 0; document.getElementById('j1marcador').textContent = ''; mezclar(); };
+  mezclar();
+})();
+
+/* ---------- Juego 2: diagnóstico ---------- */
+(() => {
+  const casos = [
+    { s: "Navegador → http://192.168.1.50\n\n502 Bad Gateway\nnginx/1.24.0 (Ubuntu)",
+      o: ["El servicio gimnasio está detenido y nginx no tiene a quién reenviar", "UFW bloquea el puerto 80", "Falta instalar Python", "La contraseña del admin es incorrecta"], r: 0,
+      e: "Si nginx responde, el 80 está abierto. El 502 significa que nginx no pudo hablar con Gunicorn en 127.0.0.1:8000." },
+    { s: "$ journalctl -u gimnasio -n 5\n...\nsqlite3.OperationalError: unable to open database file\nWorker failed to boot.",
+      o: ["nginx está mal configurado", "El usuario gimnasio perdió el permiso sobre /var/lib/gimnasio", "Se borró la regla del puerto 22", "Falta el archivo requirements.txt"], r: 1,
+      e: "La app corre como gimnasio y solo puede escribir en /var/lib/gimnasio. Si cambian el dueño o el modo, SQLite no abre la base." },
+    { s: "$ sudo nginx -t\nnginx: [emerg] unexpected \"}\" in /etc/nginx/sites-enabled/gimnasio:9\nnginx: configuration file /etc/nginx/nginx.conf test failed",
+      o: ["Gunicorn se cayó", "Falta un ; en una línea del sitio gimnasio, cerca de la línea 9", "El disco está lleno", "Hay que reiniciar la VM"], r: 1,
+      e: "nginx -t revisa la sintaxis sin aplicar nada y señala archivo y línea. Por eso se ejecuta antes de reload." },
+    { s: "PowerShell> curl http://192.168.1.50\n\n(se queda esperando...)\ncurl: (28) Failed to connect: Timed out",
+      o: ["El servicio gimnasio está detenido", "La base de datos está corrupta", "UFW ya no permite el puerto 80/tcp", "nginx tiene un error de sintaxis"], r: 2,
+      e: "Un timeout (sin respuesta alguna) es típico del firewall descartando paquetes. Si fuera el servicio, nginx respondería 502." },
+    { s: "$ sudo reboot\n... (la VM vuelve) ...\n$ systemctl is-active gimnasio nginx\ninactive\nactive",
+      o: ["Faltó el enable: se hizo start pero no enable", "El firewall se desactivó", "Falta el script de backup", "nginx no tiene el enlace simbólico"], r: 0,
+      e: "start arranca ahora; enable hace que arranque en cada encendido. enable --now hace las dos cosas." },
+    { s: "$ cat app.py | grep PASSWORD\nADMIN_PASSWORD = \"gym2026\"",
+      o: ["Está bien, así es más fácil", "Es un error: la contraseña debe leerse de una variable de entorno", "Solo importa si el puerto 22 está abierto", "Hay que ponerla en el HTML"], r: 1,
+      e: "La contraseña en el código termina en el zip y en GitHub. Debe venir de /etc/gimnasio.env con os.environ.get." }
+  ];
+  let i = 0, puntos = 0, respondido = false;
+  const sint = document.getElementById('j2sintoma'), ops = document.getElementById('j2opciones'), fb = document.getElementById('j2fb'), sig = document.getElementById('j2siguiente'), marc = document.getElementById('j2marcador');
+  const mostrar = () => {
+    respondido = false; sig.disabled = true; fb.textContent = ''; fb.className = 'feedback';
+    const c = casos[i]; sint.textContent = c.s; ops.innerHTML = '';
+    marc.textContent = `caso ${i + 1}/${casos.length} · puntos ${puntos}`;
+    c.o.forEach((t, k) => {
+      const b = document.createElement('button'); b.textContent = t;
+      b.onclick = () => {
+        if (respondido) return; respondido = true;
+        if (k === c.r) { puntos++; b.classList.add('bien'); fb.textContent = '✔ ' + c.e; fb.className = 'feedback ok'; }
+        else { b.classList.add('mal'); ops.children[c.r].classList.add('bien'); fb.textContent = '✘ ' + c.e; fb.className = 'feedback no'; }
+        marc.textContent = `caso ${i + 1}/${casos.length} · puntos ${puntos}`;
+        sig.disabled = false; sig.textContent = i === casos.length - 1 ? 'Ver resultado' : 'Siguiente';
+      };
+      ops.appendChild(b);
+    });
+  };
+  let terminado = false;
+  sig.onclick = () => {
+    if (terminado) { terminado = false; i = 0; puntos = 0; mostrar(); return; }
+    if (i < casos.length - 1) { i++; mostrar(); return; }
+    terminado = true;
+    sint.textContent = `Resultado: ${puntos} de ${casos.length}.\n` + (puntos === casos.length ? '¡Diagnóstico de administrador de sistemas! 🏆' : 'Repasa la sección "Rompe y arregla" y vuelve a intentarlo.');
+    ops.innerHTML = ''; fb.textContent = ''; sig.textContent = 'Jugar de nuevo';
+  };
+  mostrar();
+})();
+
+/* ---------- Juego 3: chmod ---------- */
+(() => {
+  const retos = [
+    { p: "La carpeta <code>/var/lib/gimnasio</code>: solo su dueño puede entrar, leer y escribir.", o: "700" },
+    { p: "El archivo <code>/etc/gimnasio.env</code>: root lee y escribe, el grupo solo lee, los demás nada.", o: "640" },
+    { p: "El script <code>/usr/local/bin/gimnasio-backup</code>: el dueño todo, grupo y otros leer y ejecutar.", o: "755" },
+    { p: "Un archivo de código en <code>/opt/gimnasio</code> (u=rw, g=r, o=nada).", o: "640" },
+    { p: "Una carpeta dentro de <code>/opt/gimnasio</code> (u=rwx, g=rx, o=nada).", o: "750" }
+  ];
+  const quien = ['dueño', 'grupo', 'otros'], valores = [4, 2, 1], letras = 'rwx';
+  let estado = [[0,0,0],[0,0,0],[0,0,0]], r = 0, aciertos = 0;
+  const cont = document.getElementById('j3bits');
+  quien.forEach((q, fi) => {
+    const et = document.createElement('span'); et.textContent = q; cont.appendChild(et);
+    valores.forEach((v, ci) => {
+      const b = document.createElement('button'); b.className = 'bit'; b.textContent = letras[ci];
+      b.onclick = () => { estado[fi][ci] ^= 1; b.classList.toggle('on'); pintar(); };
+      cont.appendChild(b);
+    });
+  });
+  const octal = () => estado.map(f => f.reduce((s, b, k) => s + b * valores[k], 0)).join('');
+  const pintar = () => {
+    document.getElementById('j3octal').textContent = octal();
+    document.getElementById('j3texto').textContent = estado.map(f => f.map((b, k) => b ? letras[k] : '-').join('')).join('');
+  };
+  const pregunta = () => {
+    document.getElementById('j3pregunta').innerHTML = retos[r].p;
+    document.getElementById('j3marcador').textContent = `reto ${r + 1}/${retos.length} · aciertos ${aciertos}`;
+  };
+  document.getElementById('j3comprobar').onclick = () => {
+    const fb = document.getElementById('j3fb');
+    if (octal() === retos[r].o) {
+      aciertos++; fb.textContent = `✔ Correcto: chmod ${retos[r].o}`; fb.className = 'feedback ok';
+      r = (r + 1) % retos.length;
+      estado = [[0,0,0],[0,0,0],[0,0,0]]; cont.querySelectorAll('.bit').forEach(b => b.classList.remove('on'));
+      setTimeout(() => { pintar(); pregunta(); fb.textContent = ''; }, 1200);
+    } else { fb.textContent = `✘ Eso es ${octal()}. Recuerda: r=4, w=2, x=1 y se suman por columna.`; fb.className = 'feedback no'; }
+  };
+  pintar(); pregunta();
+})();
+
+/* ---------- Juego 4: terminal ---------- */
+(() => {
+  const misiones = [
+    { m: "Quieres saber si el servicio gimnasio está corriendo.", ok: [/^systemctl status gimnasio$/, /^systemctl is-active gimnasio$/, /^sudo systemctl status gimnasio$/], pista: "systemctl status ...",
+      out: "● gimnasio.service - Sistema de socios FuerzaGym\n     Active: active (running) since lun 2026-12-14 10:02:11 -05" },
+    { m: "El servicio falla. Mira sus últimos 20 registros.", ok: [/^(sudo )?journalctl -u gimnasio( -n ?20)?( --no-pager)?$/], pista: "journalctl -u ...",
+      out: "dic 14 10:05:31 server gunicorn[812]: [INFO] Booting worker with pid: 815" },
+    { m: "Cambiaste el archivo de nginx. Revisa la sintaxis antes de aplicar.", ok: [/^sudo nginx -t$/], pista: "sudo nginx ...",
+      out: "nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful" },
+    { m: "Comprueba que la ruta de salud responde, sin pasar por nginx.", ok: [/^curl (http:\/\/)?(127\.0\.0\.1|localhost):8000\/api\/health$/], pista: "curl http://127.0.0.1:8000/...",
+      out: "{\"ok\":true}" },
+    { m: "Abre el puerto web en el firewall.", ok: [/^sudo ufw allow 80(\/tcp)?$/, /^sudo ufw allow http$/], pista: "sudo ufw allow ...",
+      out: "Rule added\nRule added (v6)" },
+    { m: "Haz una copia de seguridad a mano, como el usuario del servicio.", ok: [/^sudo -u gimnasio \/usr\/local\/bin\/gimnasio-backup$/], pista: "sudo -u gimnasio /usr/local/bin/...",
+      out: "" },
+    { m: "Mira quién es el dueño y los permisos de la carpeta de datos.", ok: [/^ls -ld \/var\/lib\/gimnasio\/?$/], pista: "ls -ld ...",
+      out: "drwx------ 2 gimnasio gimnasio 4096 dic 14 10:07 /var/lib/gimnasio" },
+    { m: "Haz que el servicio arranque solo al encender y ya mismo.", ok: [/^sudo systemctl enable --now gimnasio$/], pista: "sudo systemctl enable --...",
+      out: "Created symlink /etc/systemd/system/multi-user.target.wants/gimnasio.service → /etc/systemd/system/gimnasio.service." }
+  ];
+  const salida = document.getElementById('j4salida'), input = document.getElementById('j4input'), marc = document.getElementById('j4marcador');
+  let n = 0, puntos = 0, fallos = 0;
+  const escribir = (t, cls) => { const s = document.createElement('div'); if (cls) s.className = cls; s.textContent = t; salida.appendChild(s); salida.scrollTop = salida.scrollHeight; };
+  const mision = () => {
+    marc.textContent = `misión ${Math.min(n + 1, misiones.length)}/${misiones.length} · puntos ${puntos}`;
+    if (n < misiones.length) escribir(`\n# Misión ${n + 1}: ${misiones[n].m}`, 'reto');
+    else escribir(`\n🎉 Terminaste las ${misiones.length} misiones con ${puntos} puntos. Escribe "reiniciar" para jugar de nuevo.`, 'reto');
+  };
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const cmd = input.value.trim().replace(/\s+/g, ' '); input.value = '';
+    if (!cmd) return;
+    escribir('juan@server:~$ ' + cmd);
+    if (cmd === 'clear') { salida.innerHTML = ''; mision(); return; }
+    if (cmd === 'reiniciar') { n = 0; puntos = 0; fallos = 0; salida.innerHTML = ''; mision(); return; }
+    if (n >= misiones.length) return;
+    const m = misiones[n];
+    if (cmd === 'pista') { escribir('💡 ' + m.pista); fallos++; return; }
+    if (m.ok.some(rx => rx.test(cmd))) {
+      if (m.out) escribir(m.out);
+      puntos += fallos === 0 ? 2 : 1; fallos = 0; n++; mision();
+    } else {
+      fallos++;
+      escribir(cmd.split(' ')[0] === 'sudo' || /^(systemctl|journalctl|curl|ls|nginx|ufw)/.test(cmd) ? 'Ese comando existe, pero no resuelve esta misión.' : `${cmd.split(' ')[0]}: command not found`);
+    }
+  });
+  escribir('Bienvenido a la VM. Resuelve cada misión con un comando. (Enter para ejecutar)');
+  mision();
+})();
+</script>
+</body>
+</html>

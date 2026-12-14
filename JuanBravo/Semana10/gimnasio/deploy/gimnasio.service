@@ -1,0 +1,19 @@
+[Unit]
+Description=FuerzaGym - sistema de socios (Flask + Gunicorn)
+After=network.target
+
+[Service]
+User=gimnasio
+Group=gimnasio
+WorkingDirectory=/opt/gimnasio
+EnvironmentFile=/etc/gimnasio.env
+ExecStart=/opt/gimnasio/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 app:app
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+ReadWritePaths=/var/lib/gimnasio
+
+[Install]
+WantedBy=multi-user.target

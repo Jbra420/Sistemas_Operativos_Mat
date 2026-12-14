@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Planes{% endblock %}
+{% block contenido %}
+<h1>Planes</h1>
+<div class="planes">
+{% for p in planes %}
+  <div class="tarjeta plan">
+    <h2>{{ p.nombre }}</h2>
+    <p class="precio">${{ '%.2f'|format(p.precio) }}</p>
+    <p>{{ p.duracion_dias }} días · {{ p.socios }} socio(s)</p>
+    {% if session.admin %}
+    <form method="post" action="{{ url_for('plan_eliminar', pid=p.id) }}" onsubmit="return confirm('¿Eliminar este plan?')">
+      <button class="peligro">Eliminar</button>
+    </form>
+    {% endif %}
+  </div>
+{% endfor %}
+</div>
+{% if session.admin %}
+<h2>Nuevo plan</h2>
+<form class="tarjeta" method="post">
+  <label>Nombre <input name="nombre" required></label>
+  <label>Precio (USD) <input name="precio" type="number" step="0.01" min="0" required></label>
+  <label>Duración (días) <input name="duracion_dias" type="number" min="1" required></label>
+  <button class="boton">Crear plan</button>
+</form>
+{% endif %}
+{% endblock %}

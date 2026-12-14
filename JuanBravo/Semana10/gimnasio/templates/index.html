@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Socios{% endblock %}
+{% block contenido %}
+<div class="barra">
+  <h1>Socios</h1>
+  {% if session.admin %}<a class="boton" href="{{ url_for('socio_nuevo') }}">+ Nuevo socio</a>{% endif %}
+</div>
+<form class="buscar" method="get">
+  <input name="q" value="{{ q }}" placeholder="Buscar por nombre o cédula">
+  <button>Buscar</button>
+</form>
+{% if socios %}
+<div class="tabla">
+<table>
+  <thead><tr><th>Nombre</th><th>Cédula</th><th>Plan</th><th>Vence</th><th>Estado</th>{% if session.admin %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for s in socios %}
+    <tr>
+      <td data-t="Nombre">{{ s.nombre }}</td>
+      <td data-t="Cédula">{{ s.cedula }}</td>
+      <td data-t="Plan">{{ s.plan }}</td>
+      <td data-t="Vence">{{ s.vence }}</td>
+      <td data-t="Estado"><span class="etiqueta {{ 'ok' if s.al_dia else 'error' }}">{{ 'Al día' if s.al_dia else 'Vencido' }}</span></td>
+      {% if session.admin %}
+      <td class="acciones">
+        <a href="{{ url_for('socio_editar', sid=s.id) }}">Editar</a>
+        <form method="post" action="{{ url_for('socio_eliminar', sid=s.id) }}" onsubmit="return confirm('¿Eliminar este socio?')">
+          <button class="peligro">Eliminar</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+  <p class="vacio">No hay socios {{ 'que coincidan' if q else 'registrados todavía' }}.</p>
+{% endif %}
+{% endblock %}

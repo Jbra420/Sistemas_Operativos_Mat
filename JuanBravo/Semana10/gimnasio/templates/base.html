@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Gimnasio{% endblock %} · FuerzaGym</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+  <header>
+    <a class="marca" href="{{ url_for('index') }}">🏋️ FuerzaGym</a>
+    <nav>
+      <a href="{{ url_for('index') }}">Socios</a>
+      <a href="{{ url_for('planes') }}">Planes</a>
+      {% if session.admin %}
+        <span class="usuario">👤 {{ session.admin }}</span>
+        <a href="{{ url_for('logout') }}">Salir</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Ingresar</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in mensajes %}<div class="aviso {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer>Sistema de socios desplegado en Ubuntu Server · Flask + SQLite</footer>
+</body>
+</html>

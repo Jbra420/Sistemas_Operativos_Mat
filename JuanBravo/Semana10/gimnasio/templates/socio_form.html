@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<h1>{{ titulo }}</h1>
+<form class="tarjeta" method="post">
+  <label>Nombre completo <input name="nombre" value="{{ datos.nombre or '' }}" required></label>
+  <label>Cédula <input name="cedula" value="{{ datos.cedula or '' }}" inputmode="numeric" maxlength="10" required></label>
+  <label>Teléfono <input name="telefono" value="{{ datos.telefono or '' }}"></label>
+  <label>Plan
+    <select name="plan_id" required>
+      {% for p in planes %}
+        <option value="{{ p.id }}" {{ 'selected' if datos.plan_id|string == p.id|string }}>{{ p.nombre }} · ${{ '%.2f'|format(p.precio) }} · {{ p.duracion_dias }} días</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Fecha de inicio <input type="date" name="fecha_inicio" value="{{ datos.fecha_inicio or '' }}" required></label>
+  <div class="fila">
+    <button class="boton">Guardar</button>
+    <a href="{{ url_for('index') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

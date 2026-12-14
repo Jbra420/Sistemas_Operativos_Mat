@@ -1,0 +1,6 @@
+#!/bin/bash
+set -e
+DB=/var/lib/gimnasio/data.db
+DEST=/var/backups/gimnasio
+sqlite3 "$DB" ".backup '$DEST/data-$(date +%F_%H%M).db'"
+find "$DEST" -name 'data-*.db' -mtime +7 -delete
